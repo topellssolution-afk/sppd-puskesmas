@@ -4,8 +4,9 @@ Proyek ini adalah sistem informasi berbasis web sederhana menggunakan **Google A
 
 ## Fitur Utama
 - **Penginputan SPPD**: Antarmuka mudah digunakan untuk membuat SPPD (data pegawai, tujuan, tanggal, hingga pengikut).
+- **Persetujuan (Approval) SPPD**: Setiap SPPD yang baru diinput berstatus 'Menunggu Persetujuan' dan dapat disetujui (atau ditolak) sebelum dapat dicetak.
 - **Penyimpanan**: Disimpan otomatis di Google Sheets bernama `Data_SPPD`.
-- **Pencetakan**: Fitur cetak SPPD dengan layout menyerupai dokumen fisik resmi (dengan kop surat Kabupaten Minahasa Tenggara) yang siap di-print (Print to PDF).
+- **Pencetakan**: Fitur cetak SPPD yang disetujui dengan layout menyerupai dokumen fisik resmi (dengan kop surat Kabupaten Minahasa Tenggara) yang siap di-print (Print to PDF).
 
 ## Cara Instalasi dan Deploy (Penggunaan)
 
