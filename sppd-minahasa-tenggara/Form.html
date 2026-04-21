@@ -1,0 +1,165 @@
+<!-- Modal untuk form input -->
+<div class="modal fade" id="sppdModal" tabindex="-1" aria-labelledby="sppdModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="sppdModalLabel">Formulir Pembuatan SPPD Baru</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="sppdForm">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="no_sppd" class="form-label">Nomor SPPD</label>
+              <input type="text" class="form-control" id="no_sppd" name="no_sppd" required>
+            </div>
+            <div class="col-md-6">
+              <label for="pejabat_perintah" class="form-label">Pejabat Pemberi Perintah</label>
+              <input type="text" class="form-control" id="pejabat_perintah" name="pejabat_perintah" required>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="nama_pegawai" class="form-label">Nama Pegawai (Yang Diperintah)</label>
+              <input type="text" class="form-control" id="nama_pegawai" name="nama_pegawai" required>
+            </div>
+            <div class="col-md-6">
+              <label for="nip" class="form-label">NIP</label>
+              <input type="text" class="form-control" id="nip" name="nip">
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="pangkat_gol" class="form-label">Pangkat / Golongan</label>
+              <input type="text" class="form-control" id="pangkat_gol" name="pangkat_gol">
+            </div>
+            <div class="col-md-6">
+              <label for="jabatan" class="form-label">Jabatan</label>
+              <input type="text" class="form-control" id="jabatan" name="jabatan" required>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="tingkat_biaya" class="form-label">Tingkat Biaya Perjalanan</label>
+              <select class="form-select" id="tingkat_biaya" name="tingkat_biaya">
+                <option value="Tingkat A">Tingkat A</option>
+                <option value="Tingkat B">Tingkat B</option>
+                <option value="Tingkat C">Tingkat C</option>
+                <option value="Tingkat D">Tingkat D</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label for="maksud" class="form-label">Maksud Perjalanan Dinas</label>
+              <textarea class="form-control" id="maksud" name="maksud" rows="2" required></textarea>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="tempat_berangkat" class="form-label">Tempat Berangkat</label>
+              <input type="text" class="form-control" id="tempat_berangkat" name="tempat_berangkat" required>
+            </div>
+            <div class="col-md-6">
+              <label for="tempat_tujuan" class="form-label">Tempat Tujuan</label>
+              <input type="text" class="form-control" id="tempat_tujuan" name="tempat_tujuan" required>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label for="tanggal_berangkat" class="form-label">Tanggal Berangkat</label>
+              <input type="date" class="form-control" id="tanggal_berangkat" name="tanggal_berangkat" required>
+            </div>
+            <div class="col-md-6">
+              <label for="tanggal_kembali" class="form-label">Tanggal Harus Kembali</label>
+              <input type="date" class="form-control" id="tanggal_kembali" name="tanggal_kembali" required>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-12">
+              <label for="pengikut" class="form-label">Pengikut (Pisahkan dengan koma jika lebih dari satu)</label>
+              <textarea class="form-control" id="pengikut" name="pengikut" rows="2" placeholder="Nama 1, Nama 2, dst (Boleh dikosongkan)"></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-primary" id="btnSave" onclick="submitForm()">Simpan Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function submitForm() {
+  var form = document.getElementById('sppdForm');
+  if(!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+
+  var btnSave = document.getElementById('btnSave');
+  btnSave.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Menyimpan...';
+  btnSave.disabled = true;
+
+  // Kumpulkan data form
+  var formData = {
+    no_sppd: document.getElementById('no_sppd').value,
+    pejabat_perintah: document.getElementById('pejabat_perintah').value,
+    nama_pegawai: document.getElementById('nama_pegawai').value,
+    nip: document.getElementById('nip').value,
+    pangkat_gol: document.getElementById('pangkat_gol').value,
+    jabatan: document.getElementById('jabatan').value,
+    tingkat_biaya: document.getElementById('tingkat_biaya').value,
+    maksud: document.getElementById('maksud').value,
+    tempat_berangkat: document.getElementById('tempat_berangkat').value,
+    tempat_tujuan: document.getElementById('tempat_tujuan').value,
+    tanggal_berangkat: document.getElementById('tanggal_berangkat').value,
+    tanggal_kembali: document.getElementById('tanggal_kembali').value,
+    pengikut: document.getElementById('pengikut').value
+  };
+
+  google.script.run
+    .withSuccessHandler(function(response) {
+      btnSave.innerHTML = 'Simpan Data';
+      btnSave.disabled = false;
+
+      if(response.success) {
+        Swal.fire({
+          icon: 'success',
+          title: 'Berhasil!',
+          text: 'Data SPPD telah disimpan.',
+          showCancelButton: true,
+          confirmButtonText: 'Cetak Sekarang',
+          cancelButtonText: 'Tutup'
+        }).then((result) => {
+          // Tutup modal dan reset form
+          var modal = bootstrap.Modal.getInstance(document.getElementById('sppdModal'));
+          modal.hide();
+          form.reset();
+
+          // Reload table
+          loadData();
+
+          // Jika mau langsung cetak
+          if (result.isConfirmed) {
+            printSppd(response.id);
+          }
+        });
+      } else {
+        Swal.fire('Error', 'Gagal menyimpan: ' + response.message, 'error');
+      }
+    })
+    .withFailureHandler(function(error) {
+      btnSave.innerHTML = 'Simpan Data';
+      btnSave.disabled = false;
+      Swal.fire('Error', 'Terjadi kesalahan sistem: ' + error, 'error');
+    })
+    .saveSppd(formData);
+}
+</script>

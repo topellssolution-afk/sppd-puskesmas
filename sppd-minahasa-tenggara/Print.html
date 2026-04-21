@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <title>Cetak SPPD</title>
+    <style>
+      body {
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 12pt;
+        line-height: 1.5;
+        margin: 0;
+        padding: 0;
+        background-color: #f0f0f0;
+      }
+      .page {
+        width: 210mm;
+        min-height: 297mm;
+        padding: 20mm;
+        margin: 10mm auto;
+        border: 1px solid #D3D3D3;
+        border-radius: 5px;
+        background: white;
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
+        box-sizing: border-box;
+      }
+      .kop-surat {
+        text-align: center;
+        border-bottom: 3px solid black;
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+      }
+      .kop-surat h2, .kop-surat h3, .kop-surat p {
+        margin: 0;
+      }
+      .kop-surat h2 {
+        font-size: 16pt;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+      .kop-surat h3 {
+        font-size: 18pt;
+        font-weight: bold;
+        text-transform: uppercase;
+      }
+      .kop-surat p {
+        font-size: 10pt;
+      }
+      .judul-surat {
+        text-align: center;
+        margin-bottom: 20px;
+      }
+      .judul-surat h4 {
+        margin: 0;
+        font-size: 14pt;
+        text-decoration: underline;
+      }
+      .judul-surat p {
+        margin: 0;
+      }
+      .tabel-sppd {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .tabel-sppd td {
+        padding: 5px;
+        vertical-align: top;
+        border: 1px solid black;
+      }
+      .col-no {
+        width: 5%;
+        text-align: center;
+      }
+      .col-label {
+        width: 45%;
+      }
+      .col-value {
+        width: 50%;
+      }
+
+      .ttd-container {
+        margin-top: 30px;
+        width: 100%;
+      }
+      .ttd-box {
+        float: right;
+        width: 300px;
+        text-align: left;
+      }
+      .clear {
+        clear: both;
+      }
+      .print-btn-container {
+        text-align: center;
+        margin-bottom: 20px;
+        padding-top: 20px;
+      }
+      .btn-print {
+        padding: 10px 20px;
+        font-size: 14pt;
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .btn-print:hover {
+        background-color: #45a049;
+      }
+
+      #loading {
+        text-align: center;
+        padding: 50px;
+        font-size: 16pt;
+      }
+
+      /* CSS Khusus untuk Print */
+      @media print {
+        body {
+          background-color: white;
+        }
+        .page {
+          margin: 0;
+          border: initial;
+          border-radius: initial;
+          width: initial;
+          min-height: initial;
+          box-shadow: initial;
+          background: initial;
+          page-break-after: always;
+          padding: 0;
+        }
+        .print-btn-container {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+
+    <div class="print-btn-container" id="printBtnContainer" style="display: none;">
+      <button class="btn-print" onclick="window.print()">🖨️ Cetak Dokumen</button>
+    </div>
+
+    <div id="loading">Memuat data SPPD...</div>
+
+    <div class="page" id="documentContent" style="display: none;">
+      <!-- KOP SURAT -->
+      <div class="kop-surat">
+        <h2>PEMERINTAH KABUPATEN MINAHASA TENGGARA</h2>
+        <h3>SATUAN KERJA PERANGKAT DAERAH (SKPD) ...</h3> <!-- Bisa disesuaikan -->
+        <p>Jl. Raya Ratahan - Belang, Kabupaten Minahasa Tenggara, Sulawesi Utara</p>
+      </div>
+
+      <!-- JUDUL SURAT -->
+      <div class="judul-surat">
+        <h4>SURAT PERINTAH PERJALANAN DINAS</h4>
+        <p>Nomor : <span id="lbl_no_sppd"></span></p>
+      </div>
+
+      <!-- ISI SURAT -->
+      <table class="tabel-sppd">
+        <tr>
+          <td class="col-no">1</td>
+          <td class="col-label">Pejabat berwenang yang memberi perintah</td>
+          <td class="col-value" id="lbl_pejabat_perintah"></td>
+        </tr>
+        <tr>
+          <td class="col-no">2</td>
+          <td class="col-label">Nama / NIP Pegawai yang diperintah</td>
+          <td class="col-value">
+            <span id="lbl_nama_pegawai"></span><br>
+            NIP: <span id="lbl_nip"></span>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-no">3</td>
+          <td class="col-label">
+            a. Pangkat dan Golongan ruang gaji<br>
+            b. Jabatan / Instansi<br>
+            c. Tingkat Biaya Perjalanan Dinas
+          </td>
+          <td class="col-value">
+            a. <span id="lbl_pangkat_gol"></span><br>
+            b. <span id="lbl_jabatan"></span><br>
+            c. <span id="lbl_tingkat_biaya"></span>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-no">4</td>
+          <td class="col-label">Maksud Perjalanan Dinas</td>
+          <td class="col-value" id="lbl_maksud"></td>
+        </tr>
+        <tr>
+          <td class="col-no">5</td>
+          <td class="col-label">Alat angkutan yang dipergunakan</td>
+          <td class="col-value">Kendaraan Umum / Dinas</td>
+        </tr>
+        <tr>
+          <td class="col-no">6</td>
+          <td class="col-label">
+            a. Tempat Berangkat<br>
+            b. Tempat Tujuan
+          </td>
+          <td class="col-value">
+            a. <span id="lbl_tempat_berangkat"></span><br>
+            b. <span id="lbl_tempat_tujuan"></span>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-no">7</td>
+          <td class="col-label">
+            a. Lamanya Perjalanan Dinas<br>
+            b. Tanggal Berangkat<br>
+            c. Tanggal Harus Kembali / Tiba di tempat baru
+          </td>
+          <td class="col-value">
+            a. <span id="lbl_lama"></span> hari<br>
+            b. <span id="lbl_tanggal_berangkat"></span><br>
+            c. <span id="lbl_tanggal_kembali"></span>
+          </td>
+        </tr>
+        <tr>
+          <td class="col-no">8</td>
+          <td class="col-label">Pengikut: Nama</td>
+          <td class="col-value" id="lbl_pengikut"></td>
+        </tr>
+        <tr>
+          <td class="col-no">9</td>
+          <td class="col-label">
+            Pembebanan Anggaran<br>
+            a. Instansi<br>
+            b. Mata Anggaran
+          </td>
+          <td class="col-value">
+            <br>
+            a. Pemerintah Kab. Minahasa Tenggara<br>
+            b.
+          </td>
+        </tr>
+        <tr>
+          <td class="col-no">10</td>
+          <td class="col-label">Keterangan lain-lain</td>
+          <td class="col-value"></td>
+        </tr>
+      </table>
+
+      <!-- TANDA TANGAN -->
+      <div class="ttd-container">
+        <div class="ttd-box">
+          Dikeluarkan di : Ratahan<br>
+          Pada Tanggal : <span id="lbl_tanggal_sekarang"></span><br>
+          <br>
+          <strong>Pejabat Pemberi Perintah</strong><br>
+          <br><br><br><br>
+          <u><span id="lbl_pejabat_ttd"></span></u><br>
+          <!-- NIP Pejabat jika ada -->
+        </div>
+        <div class="clear"></div>
+      </div>
+    </div>
+
+    <!-- Inject ID dari template -->
+    <script>
+      var sppdId = "<?= sppdId ?>";
+
+      document.addEventListener("DOMContentLoaded", function() {
+        if(sppdId) {
+          google.script.run
+            .withSuccessHandler(populateData)
+            .withFailureHandler(function(err){
+               document.getElementById('loading').innerHTML = "Terjadi kesalahan: " + err;
+            })
+            .getSppdById(sppdId);
+        } else {
+          document.getElementById('loading').innerHTML = "ID SPPD tidak ditemukan.";
+        }
+      });
+
+      function populateData(data) {
+        if(!data) {
+          document.getElementById('loading').innerHTML = "Data SPPD tidak ditemukan.";
+          return;
+        }
+
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('documentContent').style.display = 'block';
+        document.getElementById('printBtnContainer').style.display = 'block';
+
+        document.getElementById('lbl_no_sppd').innerText = data['Nomor SPPD'] || '-';
+        document.getElementById('lbl_pejabat_perintah').innerText = data['Pejabat Pemberi Perintah'] || '-';
+        document.getElementById('lbl_pejabat_ttd').innerText = data['Pejabat Pemberi Perintah'] || '-';
+        document.getElementById('lbl_nama_pegawai').innerText = data['Nama Pegawai'] || '-';
+        document.getElementById('lbl_nip').innerText = data['NIP'] || '-';
+        document.getElementById('lbl_pangkat_gol').innerText = data['Pangkat/Golongan'] || '-';
+        document.getElementById('lbl_jabatan').innerText = data['Jabatan'] || '-';
+        document.getElementById('lbl_tingkat_biaya').innerText = data['Tingkat Biaya'] || '-';
+        document.getElementById('lbl_maksud').innerText = data['Maksud Perjalanan'] || '-';
+        document.getElementById('lbl_tempat_berangkat').innerText = data['Tempat Berangkat'] || '-';
+        document.getElementById('lbl_tempat_tujuan').innerText = data['Tempat Tujuan'] || '-';
+        document.getElementById('lbl_tanggal_berangkat').innerText = data['Tanggal Berangkat'] || '-';
+        document.getElementById('lbl_tanggal_kembali').innerText = data['Tanggal Kembali'] || '-';
+
+        var pengikut = data['Pengikut'] || '-';
+        if(pengikut) {
+           // Mengubah koma menjadi line break atau penomoran
+           var arr = pengikut.split(',');
+           var lblPengikut = document.getElementById('lbl_pengikut');
+           lblPengikut.innerHTML = ''; // bersihkan isi
+
+           if(arr.length > 0 && arr[0].trim() !== "" && arr[0].trim() !== "-") {
+               var ol = document.createElement('ol');
+               ol.style.margin = '0';
+               ol.style.paddingLeft = '15px';
+
+               arr.forEach(function(p){
+                  if(p.trim() !== "") {
+                     var li = document.createElement('li');
+                     li.innerText = p.trim(); // mencegah XSS
+                     ol.appendChild(li);
+                  }
+               });
+               lblPengikut.appendChild(ol);
+           } else {
+               lblPengikut.innerText = "-";
+           }
+        }
+
+        // Hitung lama hari
+        var partsB = (data['Tanggal Berangkat']||'').split('-');
+        var partsK = (data['Tanggal Kembali']||'').split('-');
+        if(partsB.length === 3 && partsK.length === 3) {
+            var tglB = new Date(partsB[2], partsB[1]-1, partsB[0]);
+            var tglK = new Date(partsK[2], partsK[1]-1, partsK[0]);
+            var diffTime = Math.abs(tglK - tglB);
+            var diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1; // +1 karena dihitung hari yang sama = 1 hari
+            document.getElementById('lbl_lama').innerText = diffDays;
+        } else {
+            document.getElementById('lbl_lama').innerText = '-';
+        }
+
+        // Tanggal sekarang (Tgl dikeluarkan surat)
+        var today = new Date();
+        var dd = String(today.getDate()).padStart(2, '0');
+        var mm = String(today.getMonth() + 1).padStart(2, '0'); //January is 0!
+        var yyyy = today.getFullYear();
+        document.getElementById('lbl_tanggal_sekarang').innerText = dd + '-' + mm + '-' + yyyy;
+
+        // Auto trigger print (opsional, bisa dibiarkan manual dengan tombol)
+        // setTimeout(function(){ window.print(); }, 1000);
+      }
+    </script>
+  </body>
+</html>
