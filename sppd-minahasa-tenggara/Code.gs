@@ -48,7 +48,7 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut', 'Status'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
@@ -81,7 +81,8 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
@@ -145,4 +146,37 @@ function getSppdById(id) {
     }
   }
   return null;
+}
+
+/**
+ * Mengupdate status persetujuan SPPD
+ */
+function updateSppdStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusColIndex = headers.indexOf('Status');
+
+    if (statusColIndex === -1) {
+      // Jika kolom status belum ada (data lama), kita perlu append header baru tapi cukup kompleks,
+      // asumsikan sudah ada dari getSheet() update atau kita tambahkan manual ke array jika perlu.
+      // Untuk amannya, kita set statusColIndex ke index terakhir + 1 jika tidak ditemukan.
+      statusColIndex = headers.length;
+      sheet.getRange(1, statusColIndex + 1).setValue('Status');
+      sheet.getRange(1, statusColIndex + 1).setFontWeight("bold");
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // i adalah index array (0-based), baris di sheet adalah i + 1
+        // kolom status adalah statusColIndex + 1
+        sheet.getRange(i + 1, statusColIndex + 1).setValue(status);
+        return { success: true, message: "Status berhasil diperbarui menjadi " + status };
+      }
+    }
+    return { success: false, message: "ID SPPD tidak ditemukan." };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
