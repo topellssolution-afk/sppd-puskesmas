@@ -48,7 +48,8 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut',
+      'Status'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
@@ -81,7 +82,8 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
@@ -145,4 +147,35 @@ function getSppdById(id) {
     }
   }
   return null;
+}
+
+/**
+ * Menyetujui SPPD
+ */
+function approveSppd(id) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // Status is at the 16th column (index 15) if we count:
+        // 0:ID, 1:Tanggal, 2:No, 3:Pejabat, 4:Nama, 5:NIP, 6:Pangkat, 7:Jabatan,
+        // 8:Tingkat Biaya, 9:Maksud, 10:Berangkat, 11:Tujuan, 12:Tgl Berangkat, 13:Tgl Kembali, 14:Pengikut, 15:Status
+        // We can dynamically find the Status column index just in case.
+        var headers = data[0];
+        var statusIndex = headers.indexOf('Status');
+
+        if (statusIndex !== -1) {
+          // Add 1 to row (i) because data array is 0-indexed but sheet rows are 1-indexed
+          // Add 1 to col (statusIndex) because sheet columns are 1-indexed
+          sheet.getRange(i + 1, statusIndex + 1).setValue('Disetujui');
+          return { success: true, message: "SPPD berhasil disetujui!" };
+        }
+      }
+    }
+    return { success: false, message: "SPPD tidak ditemukan." };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
