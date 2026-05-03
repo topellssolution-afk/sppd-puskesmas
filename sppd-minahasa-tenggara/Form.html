@@ -133,10 +133,9 @@ function submitForm() {
         Swal.fire({
           icon: 'success',
           title: 'Berhasil!',
-          text: 'Data SPPD telah disimpan.',
-          showCancelButton: true,
-          confirmButtonText: 'Cetak Sekarang',
-          cancelButtonText: 'Tutup'
+          text: 'Data SPPD telah disimpan dan menunggu persetujuan.',
+          showCancelButton: false,
+          confirmButtonText: 'Tutup'
         }).then((result) => {
           // Tutup modal dan reset form
           var modal = bootstrap.Modal.getInstance(document.getElementById('sppdModal'));
@@ -145,11 +144,6 @@ function submitForm() {
 
           // Reload table
           loadData();
-
-          // Jika mau langsung cetak
-          if (result.isConfirmed) {
-            printSppd(response.id);
-          }
         });
       } else {
         Swal.fire('Error', 'Gagal menyimpan: ' + response.message, 'error');
