@@ -71,6 +71,7 @@
                       <th>Tujuan</th>
                       <th>Tgl Berangkat</th>
                       <th>Tgl Kembali</th>
+                      <th>Status</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
@@ -118,19 +119,39 @@
         tbody.innerHTML = '';
 
         if (data.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="text-center">Belum ada data SPPD</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Belum ada data SPPD</td></tr>';
           return;
         }
 
         data.forEach(function(row) {
           var tr = document.createElement('tr');
 
-          // Parameter app url. Dalam mode test GAS, google.script.host.origin dsb mungkin belum memadai.
-          // Kita akan memanggil dengan menggunakan query string di script URL.
+          var statusPersetujuan = row['Status Persetujuan'] || 'Menunggu Persetujuan';
+          var statusBadgeClass = 'bg-warning';
+          if (statusPersetujuan === 'Disetujui') {
+            statusBadgeClass = 'bg-success';
+          } else if (statusPersetujuan === 'Ditolak') {
+            statusBadgeClass = 'bg-danger';
+          }
+          var statusBadge = `<span class="badge ${statusBadgeClass}">${statusPersetujuan}</span>`;
 
-          var printBtn = `<button class="btn btn-sm btn-success" onclick="printSppd('${row['ID']}')">
-                            <i class="fa-solid fa-print"></i> Cetak
-                          </button>`;
+          var actionButtons = '';
+          if (statusPersetujuan === 'Menunggu Persetujuan') {
+            actionButtons = `
+              <button class="btn btn-sm btn-primary me-1" onclick="approveSppd('${row['ID']}')">
+                <i class="fa-solid fa-check"></i> Setuju
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="rejectSppd('${row['ID']}')">
+                <i class="fa-solid fa-times"></i> Tolak
+              </button>
+            `;
+          } else if (statusPersetujuan === 'Disetujui') {
+            actionButtons = `
+              <button class="btn btn-sm btn-success" onclick="printSppd('${row['ID']}')">
+                <i class="fa-solid fa-print"></i> Cetak
+              </button>
+            `;
+          }
 
           tr.innerHTML = `
             <td>${row['Nomor SPPD'] || '-'}</td>
@@ -138,7 +159,8 @@
             <td>${row['Tempat Tujuan'] || '-'}</td>
             <td>${row['Tanggal Berangkat'] || '-'}</td>
             <td>${row['Tanggal Kembali'] || '-'}</td>
-            <td>${printBtn}</td>
+            <td>${statusBadge}</td>
+            <td>${actionButtons}</td>
           `;
           tbody.appendChild(tr);
         });
@@ -150,6 +172,65 @@
            var printUrl = url + '?action=print&id=' + id;
            window.open(printUrl, '_blank');
         }).getScriptUrl(); // fungsi ini ada di Code.gs
+      }
+
+      function approveSppd(id) {
+        Swal.fire({
+          title: 'Konfirmasi',
+          text: "Apakah Anda yakin ingin menyetujui SPPD ini?",
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Setujui!',
+          cancelButtonText: 'Batal'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            Swal.fire({ title: 'Memproses...', allowOutsideClick: false });
+            Swal.showLoading();
+            google.script.run
+              .withSuccessHandler(function(response) {
+                if(response.success) {
+                  Swal.fire('Berhasil', response.message, 'success');
+                  loadData();
+                } else {
+                  Swal.fire('Error', response.message, 'error');
+                }
+              })
+              .withFailureHandler(function(error) {
+                Swal.fire('Error', error.toString(), 'error');
+              })
+              .updateSppdStatus(id, 'Disetujui');
+          }
+        });
+      }
+
+      function rejectSppd(id) {
+        Swal.fire({
+          title: 'Konfirmasi',
+          text: "Apakah Anda yakin ingin menolak SPPD ini?",
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#d33',
+          confirmButtonText: 'Ya, Tolak!',
+          cancelButtonText: 'Batal'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            Swal.fire({ title: 'Memproses...', allowOutsideClick: false });
+            Swal.showLoading();
+            google.script.run
+              .withSuccessHandler(function(response) {
+                if(response.success) {
+                  Swal.fire('Berhasil', response.message, 'success');
+                  loadData();
+                } else {
+                  Swal.fire('Error', response.message, 'error');
+                }
+              })
+              .withFailureHandler(function(error) {
+                Swal.fire('Error', error.toString(), 'error');
+              })
+              .updateSppdStatus(id, 'Ditolak');
+          }
+        });
       }
     </script>
   </body>
