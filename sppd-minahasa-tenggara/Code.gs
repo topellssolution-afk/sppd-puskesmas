@@ -48,10 +48,18 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut',
+      'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else {
+    // Check if the existing sheet has the new 'Status Persetujuan' header
+    var headerRange = sheet.getRange(1, 1, 1, sheet.getLastColumn());
+    var headers = headerRange.getValues()[0];
+    if (headers.indexOf('Status Persetujuan') === -1) {
+      sheet.getRange(1, headers.length + 1).setValue('Status Persetujuan').setFontWeight("bold");
+    }
   }
   return sheet;
 }
@@ -81,7 +89,8 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
@@ -145,4 +154,32 @@ function getSppdById(id) {
     }
   }
   return null;
+}
+
+/**
+ * Memperbarui status persetujuan SPPD
+ */
+function updateSppdStatus(id, newStatus) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusIndex === -1) {
+      return { success: false, message: "Kolom Status Persetujuan tidak ditemukan" };
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // Update the cell
+        sheet.getRange(i + 1, statusIndex + 1).setValue(newStatus);
+        return { success: true, message: "Status berhasil diperbarui" };
+      }
+    }
+
+    return { success: false, message: "Data SPPD tidak ditemukan" };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
