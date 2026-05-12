@@ -48,10 +48,16 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut', 'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else {
+    // If sheet exists, check if we need to add the new column (migration)
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    if (headers.indexOf('Status Persetujuan') === -1) {
+      sheet.getRange(1, sheet.getLastColumn() + 1).setValue('Status Persetujuan').setFontWeight("bold");
+    }
   }
   return sheet;
 }
@@ -81,10 +87,29 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
-    sheet.appendRow(rowData);
+    // Find the index of 'Status Persetujuan'
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    var statusIndex = headers.indexOf('Status Persetujuan');
+
+    // Ensure the row has the correct length by padding with empty strings if needed
+    var paddedRowData = new Array(headers.length).fill("");
+    // Copy the base data up to 'pengikut'
+    for (var i = 0; i < rowData.length - 1; i++) {
+        paddedRowData[i] = rowData[i];
+    }
+    // Set the status at the correct index
+    if (statusIndex !== -1) {
+        paddedRowData[statusIndex] = 'Menunggu Persetujuan';
+    } else {
+        // Fallback in case sheet wasn't properly migrated
+        paddedRowData.push('Menunggu Persetujuan');
+    }
+
+    sheet.appendRow(paddedRowData);
     return { success: true, message: "Data SPPD berhasil disimpan!", id: id };
   } catch (error) {
     return { success: false, message: error.toString() };
@@ -145,4 +170,31 @@ function getSppdById(id) {
     }
   }
   return null;
+}
+
+/**
+ * Memperbarui status persetujuan SPPD
+ */
+function updateSppdStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusIndex === -1) {
+        return { success: false, message: "Kolom Status Persetujuan tidak ditemukan" };
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // Row is i + 1 (1-based index), Column is statusIndex + 1 (1-based index)
+        sheet.getRange(i + 1, statusIndex + 1).setValue(status);
+        return { success: true, message: "Status berhasil diperbarui!" };
+      }
+    }
+    return { success: false, message: "Data SPPD tidak ditemukan" };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
