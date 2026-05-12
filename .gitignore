@@ -1,0 +1,11 @@
+node_modules/
+package-lock.json
+package.json
+mock.html
+test_ui.js
+mock_screenshot.png
+mock_screenshot_swal.png
+package.json
+package-lock.json
+node_modules/
+node_modules
