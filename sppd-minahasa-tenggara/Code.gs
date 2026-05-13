@@ -48,7 +48,7 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut', 'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
@@ -81,7 +81,8 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
@@ -116,11 +117,43 @@ function getSppdList() {
     if (obj['Tanggal Kembali'] instanceof Date) {
       obj['Tanggal Kembali'] = Utilities.formatDate(obj['Tanggal Kembali'], Session.getScriptTimeZone(), "dd/MM/yyyy");
     }
+    if (!obj['Status Persetujuan']) {
+      obj['Status Persetujuan'] = 'Menunggu Persetujuan';
+    }
     result.push(obj);
   }
 
   // Return dari yang terbaru (reverse)
   return result.reverse();
+}
+
+/**
+ * Memperbarui status persetujuan SPPD
+ */
+function updateSppdStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusColIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusColIndex === -1) {
+      // Jika kolom status tidak ditemukan karena sheet lama
+      statusColIndex = headers.length;
+      sheet.getRange(1, statusColIndex + 1).setValue('Status Persetujuan').setFontWeight("bold");
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // Baris i adalah i+1 di sheet
+        sheet.getRange(i + 1, statusColIndex + 1).setValue(status);
+        return { success: true, message: "Status berhasil diperbarui" };
+      }
+    }
+    return { success: false, message: "ID SPPD tidak ditemukan" };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
 
 /**
