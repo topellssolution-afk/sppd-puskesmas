@@ -48,10 +48,17 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut',
+      'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else {
+    // Cek apakah kolom Status Persetujuan sudah ada
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    if (headers.indexOf('Status Persetujuan') === -1) {
+      sheet.getRange(1, headers.length + 1).setValue('Status Persetujuan').setFontWeight("bold");
+    }
   }
   return sheet;
 }
@@ -81,7 +88,8 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
@@ -116,11 +124,43 @@ function getSppdList() {
     if (obj['Tanggal Kembali'] instanceof Date) {
       obj['Tanggal Kembali'] = Utilities.formatDate(obj['Tanggal Kembali'], Session.getScriptTimeZone(), "dd/MM/yyyy");
     }
+    // Jika data lama tidak memiliki status, beri default
+    if (!obj['Status Persetujuan']) {
+      obj['Status Persetujuan'] = 'Menunggu Persetujuan';
+    }
     result.push(obj);
   }
 
   // Return dari yang terbaru (reverse)
   return result.reverse();
+}
+
+/**
+ * Mengupdate status persetujuan SPPD berdasarkan ID
+ */
+function updateSppdStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusColIndex = headers.indexOf('Status Persetujuan') + 1; // +1 untuk sheet index
+
+    // Jika tidak ada kolom status, harusnya sudah dihandle di getSheet(), tapi jaga-jaga
+    if (statusColIndex === 0) {
+       statusColIndex = headers.length + 1;
+       sheet.getRange(1, statusColIndex).setValue('Status Persetujuan').setFontWeight("bold");
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        sheet.getRange(i + 1, statusColIndex).setValue(status);
+        return { success: true, message: "Status berhasil diupdate!" };
+      }
+    }
+    return { success: false, message: "ID SPPD tidak ditemukan." };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
 
 /**
