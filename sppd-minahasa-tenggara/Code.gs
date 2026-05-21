@@ -48,10 +48,16 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut', 'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else {
+    // Check if 'Status Persetujuan' column exists, add it if not
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    if (headers.indexOf('Status Persetujuan') === -1) {
+      sheet.getRange(1, sheet.getLastColumn() + 1).setValue('Status Persetujuan').setFontWeight("bold");
+    }
   }
   return sheet;
 }
@@ -66,23 +72,30 @@ function saveSppd(data) {
     // Generate simple ID based on timestamp
     var id = 'SPPD-' + timestamp.getTime();
 
-    var rowData = [
-      id,
-      timestamp,
-      data.no_sppd,
-      data.pejabat_perintah,
-      data.nama_pegawai,
-      data.nip,
-      data.pangkat_gol,
-      data.jabatan,
-      data.tingkat_biaya,
-      data.maksud,
-      data.tempat_berangkat,
-      data.tempat_tujuan,
-      data.tanggal_berangkat,
-      data.tanggal_kembali,
-      data.pengikut
-    ];
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    var rowData = new Array(headers.length);
+
+    rowData[headers.indexOf('ID')] = id;
+    rowData[headers.indexOf('Tanggal Input')] = timestamp;
+    rowData[headers.indexOf('Nomor SPPD')] = data.no_sppd;
+    rowData[headers.indexOf('Pejabat Pemberi Perintah')] = data.pejabat_perintah;
+    rowData[headers.indexOf('Nama Pegawai')] = data.nama_pegawai;
+    rowData[headers.indexOf('NIP')] = data.nip;
+    rowData[headers.indexOf('Pangkat/Golongan')] = data.pangkat_gol;
+    rowData[headers.indexOf('Jabatan')] = data.jabatan;
+    rowData[headers.indexOf('Tingkat Biaya')] = data.tingkat_biaya;
+    rowData[headers.indexOf('Maksud Perjalanan')] = data.maksud;
+    rowData[headers.indexOf('Tempat Berangkat')] = data.tempat_berangkat;
+    rowData[headers.indexOf('Tempat Tujuan')] = data.tempat_tujuan;
+    rowData[headers.indexOf('Tanggal Berangkat')] = data.tanggal_berangkat;
+    rowData[headers.indexOf('Tanggal Kembali')] = data.tanggal_kembali;
+    rowData[headers.indexOf('Pengikut')] = data.pengikut;
+
+    // Set default status if the column exists
+    var statusIndex = headers.indexOf('Status Persetujuan');
+    if (statusIndex !== -1) {
+      rowData[statusIndex] = 'Menunggu Persetujuan';
+    }
 
     sheet.appendRow(rowData);
     return { success: true, message: "Data SPPD berhasil disimpan!", id: id };
@@ -121,6 +134,33 @@ function getSppdList() {
 
   // Return dari yang terbaru (reverse)
   return result.reverse();
+}
+
+/**
+ * Mendapatkan data SPPD berdasarkan ID untuk keperluan cetak
+ */
+function updateSppdStatus(id, newStatus) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusIndex === -1) {
+      return { success: false, message: "Kolom 'Status Persetujuan' tidak ditemukan." };
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // Update status in sheet (adding 1 for 1-based indexing in row and col)
+        sheet.getRange(i + 1, statusIndex + 1).setValue(newStatus);
+        return { success: true, message: "Status SPPD berhasil diperbarui!" };
+      }
+    }
+    return { success: false, message: "SPPD dengan ID tersebut tidak ditemukan." };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
 
 /**
