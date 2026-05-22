@@ -48,7 +48,8 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut',
+      'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
@@ -81,7 +82,8 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
@@ -126,6 +128,36 @@ function getSppdList() {
 /**
  * Mendapatkan data SPPD berdasarkan ID untuk keperluan cetak
  */
+/**
+ * Update status persetujuan SPPD
+ */
+function updateSppdStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+
+    // Cari index kolom 'Status Persetujuan'
+    var headers = data[0];
+    var statusColIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusColIndex === -1) {
+      return { success: false, message: "Kolom Status Persetujuan tidak ditemukan" };
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // +1 karena index row sheet dimulai dari 1, dan data[i] adalah row ke (i+1)
+        // +1 untuk column karena index sheet dimulai dari 1
+        sheet.getRange(i + 1, statusColIndex + 1).setValue(status);
+        return { success: true, message: "Status berhasil diupdate menjadi " + status };
+      }
+    }
+    return { success: false, message: "ID SPPD tidak ditemukan" };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
 function getSppdById(id) {
   var sheet = getSheet();
   var data = sheet.getDataRange().getValues();
