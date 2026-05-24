@@ -1,0 +1,7 @@
+node_modules/
+package.json
+package-lock.json
+test.html
+build_mock.js
+test.spec.js
+playwright.config.js
