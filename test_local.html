@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div id="mock-form-container"></div>
+<div id="mock-index-container"></div>
+
+<script>
+  // Mock Google Script Run
+  var mockData = [
+    { 'ID': 'SPPD-123', 'Nomor SPPD': '001/SPPD/2023', 'Nama Pegawai': 'John Doe', 'Tempat Tujuan': 'Jakarta', 'Tanggal Berangkat': '01/10/2023', 'Tanggal Kembali': '05/10/2023', 'Status Persetujuan': 'Menunggu Persetujuan' },
+    { 'ID': 'SPPD-124', 'Nomor SPPD': '002/SPPD/2023', 'Nama Pegawai': 'Jane Smith', 'Tempat Tujuan': 'Bandung', 'Tanggal Berangkat': '10/10/2023', 'Tanggal Kembali': '12/10/2023', 'Status Persetujuan': 'Disetujui' },
+    { 'ID': 'SPPD-125', 'Nomor SPPD': '003/SPPD/2023', 'Nama Pegawai': 'Budi Santoso', 'Tempat Tujuan': 'Surabaya', 'Tanggal Berangkat': '15/10/2023', 'Tanggal Kembali': '18/10/2023', 'Status Persetujuan': 'Ditolak' }
+  ];
+
+  window.google = {
+    script: {
+      run: {
+        withSuccessHandler: function(callback) {
+          this.successCallback = callback;
+          return this;
+        },
+        withFailureHandler: function(callback) {
+          this.failureCallback = callback;
+          return this;
+        },
+        getSppdList: function() {
+          var cb = this.successCallback;
+          setTimeout(function() { cb(mockData); }, 500);
+        },
+        updateSppdStatus: function(id, status) {
+          var cb = this.successCallback;
+          setTimeout(function() {
+            var item = mockData.find(function(d) { return d.ID === id; });
+            if (item) {
+              item['Status Persetujuan'] = status;
+              cb({success: true, message: "Status diupdate menjadi " + status});
+            } else {
+              if(this.failureCallback) this.failureCallback("ID tidak ditemukan");
+            }
+          }.bind(this), 500);
+        },
+        getScriptUrl: function() {
+          var cb = this.successCallback;
+          setTimeout(function() { cb('http://mockurl.com'); }, 100);
+        },
+        saveSppd: function(data) {
+          var cb = this.successCallback;
+          setTimeout(function() { cb({success: true, message: "Mock saved", id: "SPPD-999"}); }, 500);
+        }
+      }
+    }
+  };
+</script>
+
+<script>
+  // Load actual contents
+  Promise.all([
+    fetch('sppd-minahasa-tenggara/Form.html').then(res => res.text()),
+    fetch('sppd-minahasa-tenggara/Index.html').then(res => res.text())
+  ]).then(function(htmls) {
+    document.getElementById('mock-form-container').innerHTML = htmls[0];
+
+    // Process Index.html to extract body contents and script
+    var indexHtml = htmls[1];
+    // Remove the <?!= include('Form'); ?> tag
+    indexHtml = indexHtml.replace("<?!= include('Form'); ?>", "");
+
+    // Extract body content
+    var bodyMatch = indexHtml.match(/<body>([\s\S]*?)<\/body>/i);
+    if(bodyMatch && bodyMatch[1]) {
+      var tempDiv = document.createElement('div');
+      tempDiv.innerHTML = bodyMatch[1];
+
+      // Move script tags out
+      var scripts = tempDiv.getElementsByTagName('script');
+      var scriptContents = [];
+      for(var i=0; i<scripts.length; i++) {
+         if(!scripts[i].src) {
+             scriptContents.push(scripts[i].innerHTML);
+         } else {
+             var scriptEl = document.createElement('script');
+             scriptEl.src = scripts[i].src;
+             document.head.appendChild(scriptEl);
+         }
+      }
+
+      document.getElementById('mock-index-container').innerHTML = tempDiv.innerHTML;
+
+      // Execute inline scripts after a small delay to let external scripts load
+      setTimeout(function() {
+         scriptContents.forEach(function(content) {
+             var scriptEl = document.createElement('script');
+             scriptEl.innerHTML = content;
+             document.body.appendChild(scriptEl);
+         });
+
+         // Manually trigger DOMContentLoaded equivalent if needed
+         if(typeof loadData === 'function') {
+             loadData();
+         }
+      }, 1000);
+    }
+  });
+</script>
+</body>
+</html>
