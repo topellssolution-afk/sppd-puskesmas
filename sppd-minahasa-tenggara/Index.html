@@ -71,6 +71,7 @@
                       <th>Tujuan</th>
                       <th>Tgl Berangkat</th>
                       <th>Tgl Kembali</th>
+                      <th>Status</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
@@ -128,9 +129,27 @@
           // Parameter app url. Dalam mode test GAS, google.script.host.origin dsb mungkin belum memadai.
           // Kita akan memanggil dengan menggunakan query string di script URL.
 
-          var printBtn = `<button class="btn btn-sm btn-success" onclick="printSppd('${row['ID']}')">
+          var status = row['Status Persetujuan'] || 'Menunggu Persetujuan';
+          var statusBadge = '';
+          if (status === 'Menunggu Persetujuan') {
+            statusBadge = '<span class="badge bg-warning text-dark">Menunggu</span>';
+          } else if (status === 'Disetujui') {
+            statusBadge = '<span class="badge bg-success">Disetujui</span>';
+          } else if (status === 'Ditolak') {
+            statusBadge = '<span class="badge bg-danger">Ditolak</span>';
+          } else {
+             statusBadge = `<span class="badge bg-secondary">${status}</span>`;
+          }
+
+          var aksiBtns = '';
+          if (status === 'Menunggu Persetujuan') {
+             aksiBtns = `<button class="btn btn-sm btn-outline-success me-1" onclick="updateStatus('${row['ID']}', 'Disetujui')" title="Setujui"><i class="fa-solid fa-check"></i></button>
+                         <button class="btn btn-sm btn-outline-danger" onclick="updateStatus('${row['ID']}', 'Ditolak')" title="Tolak"><i class="fa-solid fa-xmark"></i></button>`;
+          } else if (status === 'Disetujui') {
+             aksiBtns = `<button class="btn btn-sm btn-success" onclick="printSppd('${row['ID']}')">
                             <i class="fa-solid fa-print"></i> Cetak
                           </button>`;
+          }
 
           tr.innerHTML = `
             <td>${row['Nomor SPPD'] || '-'}</td>
@@ -138,9 +157,40 @@
             <td>${row['Tempat Tujuan'] || '-'}</td>
             <td>${row['Tanggal Berangkat'] || '-'}</td>
             <td>${row['Tanggal Kembali'] || '-'}</td>
-            <td>${printBtn}</td>
+            <td>${statusBadge}</td>
+            <td>${aksiBtns}</td>
           `;
           tbody.appendChild(tr);
+        });
+      }
+
+      function updateStatus(id, status) {
+        Swal.fire({
+          title: 'Konfirmasi',
+          text: `Apakah Anda yakin ingin mengubah status menjadi ${status}?`,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: status === 'Disetujui' ? '#198754' : '#dc3545',
+          cancelButtonColor: '#6c757d',
+          confirmButtonText: 'Ya, Ubah!',
+          cancelButtonText: 'Batal'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            Swal.showLoading();
+            google.script.run
+              .withSuccessHandler(function(response) {
+                if(response.success) {
+                  Swal.fire('Berhasil!', response.message, 'success');
+                  loadData(); // reload tabel
+                } else {
+                  Swal.fire('Gagal!', response.message, 'error');
+                }
+              })
+              .withFailureHandler(function(error) {
+                Swal.fire('Error', 'Terjadi kesalahan: ' + error, 'error');
+              })
+              .updateApprovalStatus(id, status);
+          }
         });
       }
 
