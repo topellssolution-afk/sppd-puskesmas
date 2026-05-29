@@ -48,7 +48,7 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut', 'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
@@ -81,7 +81,8 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
@@ -109,6 +110,10 @@ function getSppdList() {
     for (var j = 0; j < headers.length; j++) {
       obj[headers[j]] = row[j];
     }
+    // Set default status if missing
+    if (!obj['Status Persetujuan']) {
+      obj['Status Persetujuan'] = 'Menunggu Persetujuan';
+    }
     // Format tanggal jika diperlukan
     if (obj['Tanggal Berangkat'] instanceof Date) {
       obj['Tanggal Berangkat'] = Utilities.formatDate(obj['Tanggal Berangkat'], Session.getScriptTimeZone(), "dd/MM/yyyy");
@@ -121,6 +126,35 @@ function getSppdList() {
 
   // Return dari yang terbaru (reverse)
   return result.reverse();
+}
+
+/**
+ * Memperbarui status persetujuan SPPD
+ */
+function updateSppdStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusIndex === -1) {
+      // Add column if it doesn't exist
+      statusIndex = headers.length;
+      sheet.getRange(1, statusIndex + 1).setValue('Status Persetujuan');
+      sheet.getRange(1, statusIndex + 1).setFontWeight("bold");
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        sheet.getRange(i + 1, statusIndex + 1).setValue(status);
+        return { success: true, message: "Status berhasil diperbarui!" };
+      }
+    }
+    return { success: false, message: "SPPD tidak ditemukan." };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
 }
 
 /**
