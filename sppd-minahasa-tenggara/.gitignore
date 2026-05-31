@@ -1,0 +1,5 @@
+node_modules/
+mock_index.html
+test.js
+package.json
+package-lock.json
