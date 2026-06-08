@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script>
+    // Mock GAS backend
+    var mockData = [
+      {
+        'ID': 'SPPD-123',
+        'Nomor SPPD': '01/SPPD/2023',
+        'Nama Pegawai': 'John Doe',
+        'Tempat Tujuan': 'Manado',
+        'Tanggal Berangkat': '12/10/2023',
+        'Tanggal Kembali': '15/10/2023',
+        'Status Persetujuan': 'Menunggu Persetujuan'
+      }
+    ];
+
+    function createApi(successCb, errorCb) {
+      return {
+        withSuccessHandler: function(cb) {
+          return createApi(cb, errorCb);
+        },
+        withFailureHandler: function(cb) {
+          return createApi(successCb, cb);
+        },
+        getSppdList: function() {
+          setTimeout(() => { if (successCb) successCb(mockData); }, 100);
+        },
+        updateSppdStatus: function(id, status) {
+          setTimeout(() => {
+            const item = mockData.find(d => d.ID === id);
+            if(item) item['Status Persetujuan'] = status;
+            if (successCb) successCb({ success: true, message: 'Status berhasil diperbarui.' });
+          }, 100);
+        },
+        getScriptUrl: function() {
+          setTimeout(() => { if (successCb) successCb('https://script.google.com/macros/s/test/exec'); }, 100);
+        }
+      };
+    }
+
+    window.google = {
+      script: {
+        run: createApi()
+      }
+    };
+  </script>
+</head>
+<body>
+  <!-- Include Index content directly for test -->
+  <div class="container mt-4">
+    <div class="card">
+      <div class="card-header"><h5 class="mb-0">Daftar SPPD</h5></div>
+      <div class="card-body">
+        <div id="loader">Loading...</div>
+        <table class="table" id="sppdTable">
+          <thead>
+            <tr>
+              <th>No SPPD</th><th>Nama Pegawai</th><th>Tujuan</th><th>Tgl Berangkat</th><th>Tgl Kembali</th><th>Status</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="sppdTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- Minimal sweetalert/bootstrap -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    // Copy the exact script from Index.html
+    document.addEventListener('DOMContentLoaded', loadData);
+
+    function loadData() {
+      document.getElementById('loader').style.display = 'block';
+      document.getElementById('sppdTableBody').innerHTML = '';
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          document.getElementById('loader').style.display = 'none';
+          renderTable(data);
+        })
+        .withFailureHandler(function(error) {
+          document.getElementById('loader').style.display = 'none';
+          Swal.fire('Error', 'Gagal memuat data: ' + error, 'error');
+        })
+        .getSppdList();
+    }
+
+    function renderTable(data) {
+      var tbody = document.getElementById('sppdTableBody');
+      tbody.innerHTML = '';
+
+      if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center">Belum ada data SPPD</td></tr>';
+        return;
+      }
+
+      data.forEach(function(row) {
+        var tr = document.createElement('tr');
+        var status = row['Status Persetujuan'] || 'Menunggu Persetujuan';
+
+        var statusBadge = '';
+        var actionBtns = '';
+
+        if (status === 'Menunggu Persetujuan') {
+          statusBadge = `<span class="badge bg-warning text-dark">Menunggu Persetujuan</span>`;
+          actionBtns = `
+            <button class="btn btn-sm btn-success me-1 btn-setujui" onclick="updateStatus('${row['ID']}', 'Disetujui')" title="Setujui">
+              Setujui
+            </button>
+            <button class="btn btn-sm btn-danger btn-tolak" onclick="updateStatus('${row['ID']}', 'Ditolak')" title="Tolak">
+              Tolak
+            </button>
+          `;
+        } else if (status === 'Disetujui') {
+          statusBadge = `<span class="badge bg-success">Disetujui</span>`;
+          actionBtns = `
+            <button class="btn btn-sm btn-primary btn-cetak" onclick="printSppd('${row['ID']}')" title="Cetak">
+              Cetak
+            </button>
+          `;
+        } else if (status === 'Ditolak') {
+          statusBadge = `<span class="badge bg-danger">Ditolak</span>`;
+          actionBtns = `<span class="text-muted small">Tidak ada aksi</span>`;
+        }
+
+        tr.innerHTML = `
+          <td>${row['Nomor SPPD'] || '-'}</td>
+          <td>${row['Nama Pegawai'] || '-'}</td>
+          <td>${row['Tempat Tujuan'] || '-'}</td>
+          <td>${row['Tanggal Berangkat'] || '-'}</td>
+          <td>${row['Tanggal Kembali'] || '-'}</td>
+          <td>${statusBadge}</td>
+          <td>${actionBtns}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateStatus(id, newStatus) {
+      Swal.fire({
+        title: 'Konfirmasi',
+        text: 'Anda yakin ingin mengubah status menjadi ' + newStatus + '?',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Lanjutkan',
+        cancelButtonText: 'Batal'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          google.script.run
+            .withSuccessHandler(function(response) {
+              if (response.success) {
+                Swal.fire('Berhasil!', response.message, 'success');
+                loadData(); // Reload table
+              }
+            })
+            .updateSppdStatus(id, newStatus);
+        }
+      });
+    }
+
+    function printSppd(id) {
+       console.log("Printing " + id);
+    }
+  </script>
+</body>
+</html>

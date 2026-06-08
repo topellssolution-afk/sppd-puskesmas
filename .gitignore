@@ -1,0 +1,8 @@
+node_modules/
+package.json
+package-lock.json
+mock_test.html
+test_ui.spec.js
+test-results/
+playwright-report/
+test_ui.test.js
