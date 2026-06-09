@@ -1,0 +1,6 @@
+node_modules/
+mock_index.html
+package.json
+package-lock.json
+test_frontend.js
+create_mock.js
