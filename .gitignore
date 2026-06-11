@@ -1,0 +1,7 @@
+node_modules/
+package.json
+package-lock.json
+test-results/
+playwright-report/
+sppd-minahasa-tenggara/mock_index.html
+sppd-minahasa-tenggara/test_approval.spec.js
