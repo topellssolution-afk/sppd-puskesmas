@@ -48,10 +48,18 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut',
+      'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else {
+    // Check if 'Status Persetujuan' column exists, add it if missing for backward compatibility
+    var headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    if (headers.indexOf('Status Persetujuan') === -1) {
+      var newColIndex = headers.length + 1;
+      sheet.getRange(1, newColIndex).setValue('Status Persetujuan').setFontWeight("bold");
+    }
   }
   return sheet;
 }
@@ -81,11 +89,40 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
     return { success: true, message: "Data SPPD berhasil disimpan!", id: id };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+/**
+ * Mengubah status persetujuan SPPD
+ */
+function updateApprovalStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+    var headers = data[0];
+    var statusIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusIndex === -1) {
+      return { success: false, message: "Kolom Status Persetujuan tidak ditemukan" };
+    }
+
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) {
+        // Baris di sheet mulai dari 1, dan data mulai dari indeks 0, jadi i + 1
+        // Kolom mulai dari 1, jadi statusIndex + 1
+        sheet.getRange(i + 1, statusIndex + 1).setValue(status);
+        return { success: true, message: "Status berhasil diubah menjadi " + status };
+      }
+    }
+    return { success: false, message: "ID SPPD tidak ditemukan" };
   } catch (error) {
     return { success: false, message: error.toString() };
   }
