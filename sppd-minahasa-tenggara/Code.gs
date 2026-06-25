@@ -48,10 +48,19 @@ function getSheet() {
       'ID', 'Tanggal Input', 'Nomor SPPD', 'Pejabat Pemberi Perintah',
       'Nama Pegawai', 'NIP', 'Pangkat/Golongan', 'Jabatan',
       'Tingkat Biaya', 'Maksud Perjalanan', 'Tempat Berangkat',
-      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut'
+      'Tempat Tujuan', 'Tanggal Berangkat', 'Tanggal Kembali', 'Pengikut', 'Status Persetujuan'
     ];
     sheet.appendRow(headers);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight("bold");
+  } else {
+    // Cek jika kolom Status Persetujuan belum ada (upgrade fitur)
+    var lastCol = sheet.getLastColumn();
+    if (lastCol > 0) {
+      var headerVal = sheet.getRange(1, lastCol).getValue();
+      if (headerVal !== 'Status Persetujuan') {
+        sheet.getRange(1, lastCol + 1).setValue('Status Persetujuan').setFontWeight("bold");
+      }
+    }
   }
   return sheet;
 }
@@ -81,11 +90,43 @@ function saveSppd(data) {
       data.tempat_tujuan,
       data.tanggal_berangkat,
       data.tanggal_kembali,
-      data.pengikut
+      data.pengikut,
+      'Menunggu Persetujuan'
     ];
 
     sheet.appendRow(rowData);
     return { success: true, message: "Data SPPD berhasil disimpan!", id: id };
+  } catch (error) {
+    return { success: false, message: error.toString() };
+  }
+}
+
+/**
+ * Memperbarui status persetujuan SPPD berdasarkan ID
+ */
+function updateSppdStatus(id, status) {
+  try {
+    var sheet = getSheet();
+    var data = sheet.getDataRange().getValues();
+
+    // Cari index kolom 'Status Persetujuan' (asumsi berada di baris 1)
+    var headers = data[0];
+    var statusColIndex = headers.indexOf('Status Persetujuan');
+
+    if (statusColIndex === -1) {
+       return { success: false, message: "Kolom Status Persetujuan tidak ditemukan" };
+    }
+
+    // Cari ID dan update status
+    for (var i = 1; i < data.length; i++) {
+      if (data[i][0] === id) { // ID ada di kolom pertama (index 0)
+        // Set value cell yang sesuai (baris ke i+1, kolom ke statusColIndex+1 karena 1-indexed)
+        sheet.getRange(i + 1, statusColIndex + 1).setValue(status);
+        return { success: true, message: "Status berhasil diupdate" };
+      }
+    }
+
+    return { success: false, message: "ID SPPD tidak ditemukan" };
   } catch (error) {
     return { success: false, message: error.toString() };
   }
