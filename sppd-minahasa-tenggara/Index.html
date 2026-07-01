@@ -71,6 +71,7 @@
                       <th>Tujuan</th>
                       <th>Tgl Berangkat</th>
                       <th>Tgl Kembali</th>
+                      <th>Status</th>
                       <th>Aksi</th>
                     </tr>
                   </thead>
@@ -118,7 +119,7 @@
         tbody.innerHTML = '';
 
         if (data.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" class="text-center">Belum ada data SPPD</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center">Belum ada data SPPD</td></tr>';
           return;
         }
 
@@ -128,9 +129,27 @@
           // Parameter app url. Dalam mode test GAS, google.script.host.origin dsb mungkin belum memadai.
           // Kita akan memanggil dengan menggunakan query string di script URL.
 
-          var printBtn = `<button class="btn btn-sm btn-success" onclick="printSppd('${row['ID']}')">
-                            <i class="fa-solid fa-print"></i> Cetak
-                          </button>`;
+          var statusPersetujuan = row['Status Persetujuan'] || '-';
+          var badgeClass = 'bg-secondary';
+          if (statusPersetujuan === 'Menunggu Persetujuan') badgeClass = 'bg-warning text-dark';
+          else if (statusPersetujuan === 'Disetujui') badgeClass = 'bg-success';
+          else if (statusPersetujuan === 'Ditolak') badgeClass = 'bg-danger';
+
+          var aksiHtml = '';
+          if (statusPersetujuan === 'Menunggu Persetujuan') {
+            aksiHtml = `<button class="btn btn-sm btn-primary me-1" onclick="updateStatus('${row['ID']}', 'Disetujui')">
+                          <i class="fa-solid fa-check"></i> Setujui
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="updateStatus('${row['ID']}', 'Ditolak')">
+                          <i class="fa-solid fa-xmark"></i> Tolak
+                        </button>`;
+          } else if (statusPersetujuan === 'Disetujui') {
+            aksiHtml = `<button class="btn btn-sm btn-success" onclick="printSppd('${row['ID']}')">
+                          <i class="fa-solid fa-print"></i> Cetak
+                        </button>`;
+          } else {
+            aksiHtml = '-';
+          }
 
           tr.innerHTML = `
             <td>${row['Nomor SPPD'] || '-'}</td>
@@ -138,9 +157,45 @@
             <td>${row['Tempat Tujuan'] || '-'}</td>
             <td>${row['Tanggal Berangkat'] || '-'}</td>
             <td>${row['Tanggal Kembali'] || '-'}</td>
-            <td>${printBtn}</td>
+            <td><span class="badge ${badgeClass}">${statusPersetujuan}</span></td>
+            <td>${aksiHtml}</td>
           `;
           tbody.appendChild(tr);
+        });
+      }
+
+      function updateStatus(id, newStatus) {
+        Swal.fire({
+          title: 'Konfirmasi',
+          text: 'Apakah Anda yakin ingin mengubah status menjadi ' + newStatus + '?',
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Ya',
+          cancelButtonText: 'Batal'
+        }).then((result) => {
+          if (result.isConfirmed) {
+            Swal.fire({
+              title: 'Memproses...',
+              allowOutsideClick: false,
+              didOpen: () => {
+                Swal.showLoading();
+              }
+            });
+
+            google.script.run
+              .withSuccessHandler(function(response) {
+                if (response.success) {
+                  Swal.fire('Berhasil', response.message, 'success');
+                  loadData();
+                } else {
+                  Swal.fire('Gagal', response.message, 'error');
+                }
+              })
+              .withFailureHandler(function(error) {
+                Swal.fire('Error', 'Terjadi kesalahan: ' + error, 'error');
+              })
+              .updateStatusSppd(id, newStatus);
+          }
         });
       }
 
